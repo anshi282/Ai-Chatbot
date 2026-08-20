@@ -1,0 +1,363 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   theme.tcss  —  Cyberpunk Dark Theme for AI-Chatbot TUI
+   Built with Textual CSS (TCSS)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Global ──────────────────────────────────────────────────────────────── */
+Screen {
+    background: #0a0e1a;
+    color: #e2e8f0;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+Header {
+    background: #0d1117;
+    color: #7c3aed;
+    height: 3;
+    border-bottom: solid #1e293b;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+Footer {
+    background: #0d1117;
+    color: #475569;
+    border-top: solid #1e293b;
+}
+
+/* ── Main Layout ─────────────────────────────────────────────────────────── */
+#main-container {
+    layout: horizontal;
+    height: 1fr;
+}
+
+/* ── Chat Panel ──────────────────────────────────────────────────────────── */
+#chat-panel {
+    width: 1fr;
+    layout: vertical;
+    border-right: solid #1e293b;
+}
+
+#chat-history {
+    height: 1fr;
+    overflow-y: auto;
+    padding: 1 2;
+    background: #0a0e1a;
+}
+
+#chat-input-area {
+    height: auto;
+    min-height: 5;
+    max-height: 10;
+    padding: 1 2;
+    background: #0d1117;
+    border-top: solid #1e293b;
+    layout: horizontal;
+}
+
+#chat-input {
+    width: 1fr;
+    height: auto;
+    min-height: 3;
+    background: #111827;
+    color: #e2e8f0;
+    border: solid #2d3748;
+    padding: 0 1;
+}
+
+#chat-input:focus {
+    border: solid #7c3aed;
+}
+
+#send-btn {
+    width: 12;
+    height: 3;
+    margin-left: 1;
+    background: #7c3aed;
+    color: #ffffff;
+    border: none;
+}
+
+#send-btn:hover {
+    background: #6d28d9;
+}
+
+/* ── Message Bubbles ─────────────────────────────────────────────────────── */
+.message-bubble {
+    margin: 1 0;
+    padding: 1 2;
+    border-radius: 4;
+}
+
+.user-bubble {
+    background: #1e1b4b;
+    border-left: solid #7c3aed;
+    color: #c4b5fd;
+    margin-left: 4;
+}
+
+.assistant-bubble {
+    background: #0f172a;
+    border-left: solid #06b6d4;
+    color: #e2e8f0;
+    margin-right: 4;
+}
+
+.bubble-label {
+    color: #94a3b8;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+.user-label {
+    color: #a78bfa;
+}
+
+.assistant-label {
+    color: #22d3ee;
+}
+
+.streaming-indicator {
+    color: #06b6d4;
+    text-style: blink;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+#sidebar {
+    width: 32;
+    layout: vertical;
+    background: #0d1117;
+}
+
+/* ── Sidebar Buttons ─────────────────────────────────────────────────────── */
+.sidebar-section-title {
+    background: #111827;
+    color: #7c3aed;
+    padding: 0 1;
+    text-style: bold;
+    border-bottom: solid #1e293b;
+}
+
+.sidebar-btn {
+    width: 1fr;
+    height: 3;
+    background: #111827;
+    color: #94a3b8;
+    border: none;
+    border-bottom: solid #1e293b;
+    content-align: left middle;
+    padding: 0 2;
+}
+
+.sidebar-btn:hover {
+    background: #1e293b;
+    color: #e2e8f0;
+}
+
+.sidebar-btn.active {
+    background: #1e1b4b;
+    color: #a78bfa;
+    border-left: solid #7c3aed;
+}
+
+/* ── Stats Panel ─────────────────────────────────────────────────────────── */
+#stats-panel {
+    height: auto;
+    padding: 1;
+    border-top: solid #1e293b;
+    background: #0d1117;
+}
+
+.stat-item {
+    color: #64748b;
+    height: 1;
+}
+
+.stat-value {
+    color: #06b6d4;
+    text-style: bold;
+}
+
+/* ── Modals (base) ───────────────────────────────────────────────────────── */
+ModalScreen {
+    align: center middle;
+}
+
+.modal-dialog {
+    background: #0d1117;
+    border: solid #7c3aed;
+    padding: 2 3;
+    width: 70;
+    height: auto;
+    max-height: 90vh;
+}
+
+.modal-title {
+    color: #7c3aed;
+    text-style: bold;
+    margin-bottom: 2;
+    text-align: center;
+}
+
+.modal-input {
+    width: 1fr;
+    background: #111827;
+    color: #e2e8f0;
+    border: solid #2d3748;
+    padding: 0 1;
+    height: 3;
+}
+
+.modal-input:focus {
+    border: solid #7c3aed;
+}
+
+.modal-label {
+    color: #94a3b8;
+    margin-top: 1;
+    margin-bottom: 0;
+}
+
+.modal-btn-row {
+    layout: horizontal;
+    height: 3;
+    margin-top: 2;
+    align: right middle;
+}
+
+.btn-primary {
+    background: #7c3aed;
+    color: #ffffff;
+    border: none;
+    margin-left: 1;
+    padding: 0 2;
+}
+
+.btn-primary:hover {
+    background: #6d28d9;
+}
+
+.btn-danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    margin-left: 1;
+    padding: 0 2;
+}
+
+.btn-danger:hover {
+    background: #b91c1c;
+}
+
+.btn-secondary {
+    background: #1e293b;
+    color: #94a3b8;
+    border: none;
+    margin-left: 1;
+    padding: 0 2;
+}
+
+.btn-secondary:hover {
+    background: #2d3748;
+    color: #e2e8f0;
+}
+
+/* ── Source Cards ────────────────────────────────────────────────────────── */
+.source-card {
+    background: #111827;
+    border: solid #1e293b;
+    border-left: solid #06b6d4;
+    padding: 1 2;
+    margin-bottom: 1;
+}
+
+.source-card-title {
+    color: #22d3ee;
+    text-style: bold;
+}
+
+.source-card-meta {
+    color: #64748b;
+}
+
+.source-card-preview {
+    color: #94a3b8;
+    margin-top: 1;
+}
+
+/* ── Notification Toast ──────────────────────────────────────────────────── */
+Toast {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: solid #7c3aed;
+}
+
+/* ── LoadingIndicator ────────────────────────────────────────────────────── */
+LoadingIndicator {
+    color: #7c3aed;
+}
+
+/* ── Select / Input widgets ──────────────────────────────────────────────── */
+Select {
+    background: #111827;
+    color: #e2e8f0;
+    border: solid #2d3748;
+}
+
+Select:focus {
+    border: solid #7c3aed;
+}
+
+SelectOverlay {
+    background: #1e293b;
+    border: solid #7c3aed;
+}
+
+Option {
+    color: #e2e8f0;
+}
+
+Option:hover {
+    background: #2d3748;
+}
+
+Option.--highlight {
+    background: #1e1b4b;
+    color: #a78bfa;
+}
+
+/* ── ScrollBar ───────────────────────────────────────────────────────────── */
+ScrollBar {
+    background: #0d1117;
+}
+
+ScrollBarThumb {
+    background: #2d3748;
+}
+
+ScrollBarThumb:hover {
+    background: #7c3aed;
+}
+
+/* ── Progress bar (ingestion) ────────────────────────────────────────────── */
+ProgressBar {
+    color: #7c3aed;
+    background: #1e293b;
+}
+
+ProgressBar Bar {
+    color: #7c3aed;
+}
+
+/* ── Settings grid ───────────────────────────────────────────────────────── */
+.settings-grid {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
+    grid-rows: auto;
+    height: auto;
+}
+
+.settings-item {
+    padding: 0 1;
+    height: auto;
+}
