@@ -1,0 +1,112 @@
+Python AI Development Quick Reference
+
+LANGCHAIN CORE CONCEPTS
+
+Chain Types:
+- LLMChain: Single LLM call with a prompt template
+- ConversationalRetrievalChain: Multi-turn RAG with memory + retriever
+- SequentialChain: Multiple chains in sequence
+- MapReduceChain: Parallel processing for long documents
+
+Memory Types:
+- ConversationBufferMemory: Stores all messages
+- ConversationBufferWindowMemory: Keeps last K messages (sliding window)
+- ConversationSummaryMemory: Summarizes older messages
+- VectorStoreRetrieverMemory: Stores in vector store for semantic recall
+
+Retriever Search Types:
+- similarity: Standard cosine similarity top-K
+- mmr: Maximal Marginal Relevance (diverse results)
+- similarity_score_threshold: Only return above a confidence threshold
+
+CHROMADB QUICK REFERENCE
+
+Installation:
+  pip install chromadb
+
+Basic Usage:
+  import chromadb
+  client = chromadb.PersistentClient(path="./chroma_db")
+  collection = client.get_or_create_collection("my_collection")
+  collection.add(documents=["text..."], ids=["id1"])
+  results = collection.query(query_texts=["question"], n_results=5)
+
+With LangChain:
+  from langchain_chroma import Chroma
+  store = Chroma(collection_name="...", embedding_function=embeddings, persist_directory="./chroma_db")
+  store.add_documents(chunks)
+  retriever = store.as_retriever(search_type="mmr", search_kwargs={"k": 5})
+
+EMBEDDING MODELS COMPARISON
+
+all-MiniLM-L6-v2 (HuggingFace):
+  - Dimensions: 384
+  - Speed: Very fast (CPU-friendly)
+  - Quality: Good for general use
+  - Cost: Free, runs locally
+
+text-embedding-3-small (OpenAI):
+  - Dimensions: 1536
+  - Speed: Fast (API call)
+  - Quality: Excellent
+  - Cost: $0.02 / 1M tokens
+
+models/embedding-001 (Google):
+  - Dimensions: 768
+  - Speed: Fast (API call)
+  - Quality: Excellent
+  - Cost: Free tier available
+
+PYTHON TYPE HINTS CHEAT SHEET
+
+from typing import List, Dict, Optional, Union, Tuple, Any, Generator
+from pathlib import Path
+
+# Common patterns in this project:
+def load(path: str | Path) -> list[Document]: ...
+def get_answer(query: str) -> RAGResponse: ...
+def stream_answer(query: str) -> Generator[str, None, RAGResponse]: ...
+
+ENVIRONMENT SETUP
+
+# Create virtual environment
+python -m venv venv
+venv\Scripts\activate  # Windows
+source venv/bin/activate  # Linux/Mac
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Copy and configure .env
+copy .env.example .env
+# Edit .env with your API keys
+
+# Run the TUI
+python main.py tui
+
+# Run the API server
+python main.py server
+
+# Ingest documents
+python main.py ingest ./sample_data
+
+# One-shot query
+python main.py query "What is RAG?"
+
+FASTAPI QUICK REFERENCE
+
+Pydantic v2 model:
+  from pydantic import BaseModel, Field
+  class Request(BaseModel):
+      question: str = Field(..., min_length=1)
+
+Route decoration:
+  @router.post("/chat", response_model=ChatResponse, tags=["RAG"])
+  async def chat(request: ChatRequest): ...
+
+Background tasks:
+  async def endpoint(bg: BackgroundTasks):
+      bg.add_task(my_func, arg1, arg2)
+
+Streaming response:
+  return StreamingResponse(generator(), media_type="text/plain")
