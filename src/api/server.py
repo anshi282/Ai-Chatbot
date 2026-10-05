@@ -8,12 +8,18 @@ Usage:
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.api.routes import router
 from src.config import settings
+
+# Absolute path to the static/ directory (sibling of src/)
+STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -48,13 +54,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Register routes ───────────────────────────────────────────────────────────
+# ── Register API routes ────────────────────────────────────────────────────────
 app.include_router(router)
 
 
-@app.get("/", tags=["Root"])
+# ── Serve Web UI ───────────────────────────────────────────────────────────────
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    logger.info("Serving Web UI from: %s", STATIC_DIR)
+else:
+    logger.warning("static/ directory not found — Web UI will not be served")
+
+
+@app.get("/", tags=["Root"], include_in_schema=False)
 async def root():
-    """Root endpoint — quick status check."""
+    """Serve the Web Chat UI (index.html) at the root URL."""
+    index_file = STATIC_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file), media_type="text/html")
+    # Fallback JSON if UI is missing
     return {
         "message": "AI Chatbot RAG API is running.",
         "docs": "/docs",

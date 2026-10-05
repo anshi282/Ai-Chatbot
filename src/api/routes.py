@@ -2,19 +2,22 @@
 src/api/routes.py — FastAPI route handlers for the RAG chatbot.
 
 Endpoints:
-  GET  /api/v1/health        — Health check + ChromaDB stats
-  GET  /api/v1/stats         — Vector store collection statistics
-  POST /api/v1/chat          — Single-turn RAG query
-  POST /api/v1/documents     — Ingest documents from a file/folder path
-  DELETE /api/v1/collection  — Delete the current ChromaDB collection
+  GET    /api/v1/health        — Health check + ChromaDB stats
+  GET    /api/v1/stats         — Vector store collection statistics
+  POST   /api/v1/chat          — Single-turn RAG query
+  POST   /api/v1/documents     — Ingest documents from a file/folder path
+  POST   /api/v1/upload        — Upload & ingest a document file (multipart)
+  DELETE /api/v1/collection    — Delete the current ChromaDB collection
 """
 from __future__ import annotations
 
 import logging
+import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -146,6 +149,52 @@ async def ingest_documents(request: IngestRequest, background_tasks: BackgroundT
     except Exception as exc:
         logger.error("Ingest error: %s", exc, exc_info=True)
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+@router.post("/upload", response_model=IngestResponse, tags=["Documents"])
+async def upload_document(file: UploadFile = File(...)):
+    """
+    Upload a document file (multipart/form-data) and ingest it into ChromaDB.
+
+    Supports: PDF, TXT, Markdown, CSV, DOCX.
+    This endpoint is used by the Web Chat UI for drag-and-drop uploads.
+    """
+    allowed_suffixes = {".pdf", ".txt", ".md", ".csv", ".docx", ".doc"}
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in allowed_suffixes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file type: '{suffix}'. Allowed: {', '.join(sorted(allowed_suffixes))}",
+        )
+
+    # Write upload to a temp file with the original extension
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            shutil.copyfileobj(file.file, tmp)
+            tmp_path = Path(tmp.name)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to save uploaded file: {exc}")
+    finally:
+        await file.close()
+
+    try:
+        from src.core.document_loader import ingest_path
+        from src.core.vector_store import get_vector_store_manager
+
+        vm = get_vector_store_manager()
+        chunks, stats = ingest_path(tmp_path)
+        vm.add_documents(chunks)
+
+        return IngestResponse(
+            message=f"Successfully ingested {stats['total_chunks']} chunks from '{file.filename}'.",
+            stats=stats,
+            collection=vm.collection_name,
+        )
+    except Exception as exc:
+        logger.error("Upload ingest error: %s", exc, exc_info=True)
+        raise HTTPException(status_code=500, detail=str(exc))
+    finally:
+        tmp_path.unlink(missing_ok=True)  # clean up temp file
 
 
 @router.delete("/collection", tags=["Documents"])

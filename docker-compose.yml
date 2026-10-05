@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  ai-chatbot-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_chatbot_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - CHROMA_PERSIST_DIR=/app/chroma_db
+    volumes:
+      # Persistent volume for ChromaDB so vector index persists across restarts
+      - chroma_data:/app/chroma_db
+      # Mount directory for documents to be ingested via API
+      - ./sample_data:/app/sample_data:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  chroma_data:
+    name: ai_chatbot_chroma_data

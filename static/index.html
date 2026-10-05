@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chatbot — RAG Assistant</title>
+  <meta name="description" content="Conversational AI powered by RAG, LangChain, and ChromaDB. Ask questions from your documents intelligently." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-900:#0d0d12; --bg-800:#13131a; --bg-700:#1a1a25; --bg-600:#22223a;
+      --bg-glass:rgba(22,22,40,0.85);
+      --purple-900:#1e0a4a; --purple-700:#5b21b6; --purple-600:#7c3aed;
+      --purple-500:#8b5cf6; --purple-400:#a78bfa; --purple-300:#c4b5fd;
+      --cyan-400:#22d3ee; --cyan-300:#67e8f9;
+      --text-100:#f1f0fb; --text-200:#c7c4dd; --text-400:#8884a8; --text-600:#4b4868;
+      --green-400:#4ade80; --red-400:#f87171; --yellow-400:#facc15;
+      --border:rgba(139,92,246,0.18); --border-hover:rgba(139,92,246,0.45);
+      --shadow-glow:0 0 28px rgba(124,58,237,0.3);
+      --shadow-card:0 8px 32px rgba(0,0,0,0.45);
+      --radius-sm:8px; --radius-md:12px; --radius-lg:18px; --radius-xl:24px;
+      --transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--bg-900);color:var(--text-100);overflow:hidden}
+    ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--purple-700);border-radius:99px}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 0%,rgba(124,58,237,0.12) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 85% 90%,rgba(34,211,238,0.06) 0%,transparent 55%),radial-gradient(ellipse 50% 40% at 70% 20%,rgba(139,92,246,0.08) 0%,transparent 50%);z-index:0;pointer-events:none}
+    #app{position:relative;z-index:1;height:100vh;display:grid;grid-template-columns:280px 1fr}
+    #sidebar{display:flex;flex-direction:column;background:var(--bg-glass);backdrop-filter:blur(20px);border-right:1px solid var(--border);padding:24px 16px;gap:18px;overflow-y:auto;height:100vh}
+    .logo-area{display:flex;align-items:center;gap:12px;padding:8px 12px 20px;border-bottom:1px solid var(--border)}
+    .logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--purple-600),var(--cyan-400));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:var(--shadow-glow);flex-shrink:0}
+    .logo-text strong{font-size:14px;font-weight:700;color:var(--text-100);letter-spacing:0.03em;display:block}
+    .logo-text span{font-size:11px;color:var(--text-400)}
+    #status-card{background:var(--bg-700);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px}
+    .status-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-400)}
+    .status-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px}
+    .status-label{color:var(--text-400)} .status-value{font-weight:600;color:var(--purple-300);font-family:'JetBrains Mono',monospace;font-size:11px}
+    .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+    .dot-green{background:var(--green-400);box-shadow:0 0 6px var(--green-400);animation:pulse-dot 2s infinite}
+    .dot-red{background:var(--red-400)} .dot-yellow{background:var(--yellow-400);animation:pulse-dot 1.5s infinite}
+    @keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
+    .section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-600);padding:0 8px}
+    #upload-area{border:2px dashed var(--border);border-radius:var(--radius-md);padding:20px 14px;text-align:center;cursor:pointer;transition:var(--transition);background:rgba(124,58,237,0.03)}
+    #upload-area:hover,#upload-area.dragover{border-color:var(--purple-500);background:rgba(124,58,237,0.08);transform:translateY(-1px)}
+    #upload-area .upload-icon{font-size:28px;margin-bottom:8px}
+    #upload-area p{font-size:12px;color:var(--text-400);line-height:1.5}
+    #upload-area p strong{color:var(--purple-400)}
+    #file-input{display:none}
+    .file-types{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;justify-content:center}
+    .file-tag{font-size:9px;font-weight:600;padding:2px 7px;border-radius:99px;background:rgba(124,58,237,0.15);color:var(--purple-300);text-transform:uppercase;letter-spacing:0.05em}
+    #ingest-progress{display:none;flex-direction:column;gap:8px}
+    .progress-bar-wrap{height:4px;background:var(--bg-600);border-radius:99px;overflow:hidden}
+    .progress-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--purple-600),var(--cyan-400));transition:width 0.5s ease}
+    .progress-bar.indeterminate{width:40%!important;animation:indeterminate 1.5s ease-in-out infinite}
+    @keyframes indeterminate{0%{margin-left:-50%}100%{margin-left:110%}}
+    .progress-text{font-size:11px;color:var(--text-400)}
+    #stats-card{background:var(--bg-700);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;display:none}
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .stat-item{background:var(--bg-600);border-radius:var(--radius-sm);padding:10px;text-align:center}
+    .stat-num{font-size:18px;font-weight:700;color:var(--purple-400);font-family:'JetBrains Mono',monospace;display:block}
+    .stat-lbl{font-size:10px;color:var(--text-400);text-transform:uppercase;letter-spacing:0.05em}
+    #new-chat-btn{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;background:linear-gradient(135deg,var(--purple-700),var(--purple-600));border:none;border-radius:var(--radius-md);color:var(--text-100);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);box-shadow:0 4px 16px rgba(124,58,237,0.3)}
+    #new-chat-btn:hover{background:linear-gradient(135deg,var(--purple-600),var(--purple-500));transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,58,237,0.45)}
+    #chat-main{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+    #topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--border);background:var(--bg-glass);backdrop-filter:blur(12px);flex-shrink:0}
+    .topbar-title{font-size:15px;font-weight:600;color:var(--text-100)}
+    .topbar-subtitle{font-size:12px;color:var(--text-400)}
+    .model-badge{display:flex;align-items:center;gap:6px;background:rgba(124,58,237,0.12);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:11px;font-weight:600;color:var(--purple-300);font-family:'JetBrains Mono',monospace}
+    #messages-area{flex:1;overflow-y:auto;padding:28px;display:flex;flex-direction:column;gap:20px}
+    #welcome-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1;text-align:center;padding:40px;animation:fadeIn 0.6s ease}
+    .welcome-orb{width:80px;height:80px;background:linear-gradient(135deg,var(--purple-600),var(--cyan-400));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 50px rgba(124,58,237,0.4),0 0 100px rgba(34,211,238,0.15);animation:float 4s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    #welcome-screen h1{font-size:26px;font-weight:700;background:linear-gradient(135deg,var(--text-100),var(--purple-300));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    #welcome-screen p{font-size:14px;color:var(--text-400);max-width:400px;line-height:1.7}
+    .suggestion-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+    .chip{padding:8px 16px;background:var(--bg-700);border:1px solid var(--border);border-radius:99px;font-size:13px;color:var(--text-200);cursor:pointer;transition:var(--transition)}
+    .chip:hover{background:rgba(124,58,237,0.12);border-color:var(--purple-500);color:var(--purple-300);transform:translateY(-1px)}
+    .message{display:flex;gap:12px;animation:slideUp 0.3s cubic-bezier(0.4,0,0.2,1);max-width:860px;width:100%}
+    .message.user-msg{align-self:flex-end;flex-direction:row-reverse}
+    .message.ai-msg{align-self:flex-start}
+    @keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .msg-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;margin-top:2px}
+    .msg-avatar.user-av{background:linear-gradient(135deg,var(--purple-700),var(--purple-500))}
+    .msg-avatar.ai-av{background:linear-gradient(135deg,var(--bg-600),var(--purple-900));border:1px solid var(--border)}
+    .msg-body{flex:1;min-width:0}
+    .msg-name{font-size:11px;font-weight:600;color:var(--text-400);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.06em}
+    .user-msg .msg-name{text-align:right}
+    .msg-bubble{padding:14px 18px;border-radius:var(--radius-lg);font-size:14px;line-height:1.7;word-break:break-word}
+    .user-msg .msg-bubble{background:linear-gradient(135deg,var(--purple-700),var(--purple-600));color:var(--text-100);border-bottom-right-radius:var(--radius-sm);box-shadow:0 4px 16px rgba(124,58,237,0.25)}
+    .ai-msg .msg-bubble{background:var(--bg-700);border:1px solid var(--border);color:var(--text-200);border-bottom-left-radius:var(--radius-sm);box-shadow:var(--shadow-card)}
+    .thinking-dots{display:flex;gap:5px;align-items:center;padding:4px 0}
+    .thinking-dots span{width:7px;height:7px;background:var(--purple-400);border-radius:50%;animation:bounce-dot 1.2s ease-in-out infinite}
+    .thinking-dots span:nth-child(2){animation-delay:0.2s} .thinking-dots span:nth-child(3){animation-delay:0.4s}
+    @keyframes bounce-dot{0%,100%{transform:scale(0.75);opacity:0.5}50%{transform:scale(1.2);opacity:1}}
+    .sources-panel{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+    .sources-label{font-size:11px;font-weight:600;color:var(--text-400);text-transform:uppercase;letter-spacing:0.07em;display:flex;align-items:center;gap:5px}
+    .source-chip{display:flex;align-items:flex-start;gap:8px;background:var(--bg-600);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;transition:var(--transition)}
+    .source-chip:hover{border-color:var(--border-hover);background:rgba(124,58,237,0.06)}
+    .source-index{width:18px;height:18px;background:var(--purple-700);border-radius:50%;font-size:10px;font-weight:700;color:var(--text-100);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .source-meta{flex:1;min-width:0}
+    .source-file{font-weight:600;color:var(--purple-300);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .source-excerpt{color:var(--text-400);font-size:11px;margin-top:3px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+    .toast{padding:12px 18px;border-radius:var(--radius-md);font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-card);animation:toast-in 0.3s cubic-bezier(0.4,0,0.2,1);max-width:320px}
+    @keyframes toast-in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+    .toast-success{background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);color:var(--green-400)}
+    .toast-error{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);color:var(--red-400)}
+    .toast-info{background:rgba(139,92,246,0.1);border:1px solid var(--border);color:var(--purple-300)}
+    #input-bar{flex-shrink:0;padding:16px 28px 22px;background:var(--bg-glass);backdrop-filter:blur(16px);border-top:1px solid var(--border)}
+    #input-wrap{display:flex;align-items:flex-end;gap:10px;background:var(--bg-700);border:1px solid var(--border);border-radius:var(--radius-xl);padding:10px 10px 10px 18px;transition:var(--transition)}
+    #input-wrap:focus-within{border-color:var(--purple-500);box-shadow:0 0 0 3px rgba(124,58,237,0.12)}
+    #chat-input{flex:1;background:none;border:none;outline:none;resize:none;font-family:'Inter',sans-serif;font-size:14px;color:var(--text-100);line-height:1.6;max-height:160px;overflow-y:auto;min-height:24px}
+    #chat-input::placeholder{color:var(--text-600)}
+    #send-btn{width:40px;height:40px;background:linear-gradient(135deg,var(--purple-600),var(--purple-500));border:none;border-radius:50%;color:white;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition);flex-shrink:0;box-shadow:0 4px 12px rgba(124,58,237,0.35)}
+    #send-btn:hover:not(:disabled){background:linear-gradient(135deg,var(--purple-500),var(--cyan-400));transform:scale(1.07);box-shadow:0 6px 18px rgba(124,58,237,0.5)}
+    #send-btn:disabled{opacity:0.45;cursor:not-allowed;transform:none}
+    .input-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:0 8px;font-size:11px;color:var(--text-600)}
+    .input-footer kbd{background:var(--bg-600);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:'JetBrains Mono',monospace;font-size:10px}
+    .error-bubble{background:rgba(248,113,113,0.08)!important;border-color:rgba(248,113,113,0.25)!important;color:var(--red-400)!important}
+    #selected-file-name{font-size:11px;color:var(--purple-300);padding:4px 8px;background:rgba(124,58,237,0.1);border-radius:var(--radius-sm);margin-top:6px;display:none;word-break:break-all}
+    #ingest-btn{width:100%;padding:10px 16px;background:linear-gradient(135deg,var(--purple-700),var(--purple-600));border:none;border-radius:var(--radius-md);color:var(--text-100);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);display:none;align-items:center;justify-content:center;gap:6px}
+    #ingest-btn:hover:not(:disabled){background:linear-gradient(135deg,var(--purple-600),var(--purple-500));transform:translateY(-1px)}
+    #ingest-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+    @media(max-width:768px){#app{grid-template-columns:1fr}#sidebar{display:none}#messages-area{padding:16px}#input-bar{padding:12px 16px 18px}#topbar{padding:12px 16px}}
+  </style>
+</head>
+<body>
+<div id="toast-container" aria-live="polite"></div>
+<div id="app">
+  <aside id="sidebar">
+    <div class="logo-area">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">
+        <strong>AI Chatbot</strong>
+        <span>RAG · LangChain · ChromaDB</span>
+      </div>
+    </div>
+    <div id="status-card">
+      <div class="status-header"><div class="dot dot-yellow" id="status-dot"></div> System Status</div>
+      <div class="status-row"><span class="status-label">API</span><span class="status-value" id="api-status-text">checking…</span></div>
+      <div class="status-row"><span class="status-label">LLM</span><span class="status-value" id="llm-text">—</span></div>
+      <div class="status-row"><span class="status-label">Embeddings</span><span class="status-value" id="embed-text">—</span></div>
+      <div class="status-row"><span class="status-label">Docs in DB</span><span class="status-value" id="doc-count-text">—</span></div>
+    </div>
+    <span class="section-label">📂 Upload Documents</span>
+    <div id="upload-area" role="button" tabindex="0" aria-label="Upload document">
+      <div class="upload-icon">📄</div>
+      <p>Drag &amp; drop a file here<br/>or <strong>click to browse</strong></p>
+      <div class="file-types">
+        <span class="file-tag">PDF</span><span class="file-tag">TXT</span>
+        <span class="file-tag">MD</span><span class="file-tag">CSV</span><span class="file-tag">DOCX</span>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.docx,.doc" />
+    <div id="selected-file-name"></div>
+    <button id="ingest-btn">⚡ Ingest Document</button>
+    <div id="ingest-progress">
+      <div class="progress-text" id="progress-text">Processing…</div>
+      <div class="progress-bar-wrap"><div class="progress-bar indeterminate" id="progress-bar"></div></div>
+    </div>
+    <div id="stats-card">
+      <div class="status-header">📊 Collection Stats</div>
+      <div class="stat-grid">
+        <div class="stat-item"><span class="stat-num" id="stat-chunks">—</span><span class="stat-lbl">Chunks</span></div>
+        <div class="stat-item"><span class="stat-num" id="stat-docs">—</span><span class="stat-lbl">Files</span></div>
+      </div>
+    </div>
+    <button id="new-chat-btn">✨ New Chat</button>
+  </aside>
+  <main id="chat-main">
+    <header id="topbar">
+      <div>
+        <div class="topbar-title">RAG Assistant</div>
+        <div class="topbar-subtitle" id="topbar-sub">Ask anything from your documents</div>
+      </div>
+      <div class="model-badge"><span>🔮</span><span id="model-badge-text">AI</span></div>
+    </header>
+    <section id="messages-area" aria-label="Chat messages" aria-live="polite">
+      <div id="welcome-screen">
+        <div class="welcome-orb">🤖</div>
+        <h1>Ask Your Documents</h1>
+        <p>Upload PDFs, text files, or Markdown and ask any question. I'll answer from your own knowledge base using RAG.</p>
+        <div class="suggestion-chips">
+          <div class="chip" onclick="useSuggestion(this)">What is this document about?</div>
+          <div class="chip" onclick="useSuggestion(this)">Summarize the key points</div>
+          <div class="chip" onclick="useSuggestion(this)">List all important topics</div>
+          <div class="chip" onclick="useSuggestion(this)">Explain the main concepts</div>
+        </div>
+      </div>
+    </section>
+    <footer id="input-bar">
+      <div id="input-wrap">
+        <textarea id="chat-input" rows="1" placeholder="Ask a question from your documents…" aria-label="Chat input"></textarea>
+        <button id="send-btn" aria-label="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </div>
+      <div class="input-footer">
+        <span>Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</span>
+        <span id="char-count"></span>
+      </div>
+    </footer>
+  </main>
+</div>
+<script>
+  const API_BASE = '';
+  let isLoading = false;
+  const $ = id => document.getElementById(id);
+  const messagesArea = $('messages-area');
+  const chatInput = $('chat-input');
+  const sendBtn = $('send-btn');
+  const uploadArea = $('upload-area');
+  const fileInput = $('file-input');
+  const ingestBtn = $('ingest-btn');
+  const ingestProgress = $('ingest-progress');
+  const progressBar = $('progress-bar');
+  const progressText = $('progress-text');
+
+  function showToast(message, type = 'info', duration = 4000) {
+    const icons = {success:'✅',error:'❌',info:'💡'};
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + type;
+    el.innerHTML = '<span>' + icons[type] + '</span><span>' + message + '</span>';
+    $('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), duration);
+  }
+
+  async function checkHealth() {
+    try {
+      const res = await fetch(API_BASE + '/api/v1/health');
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      $('status-dot').className = 'dot dot-green';
+      $('api-status-text').textContent = 'online';
+      $('llm-text').textContent = data.llm_provider || '—';
+      $('embed-text').textContent = data.embedding_provider || '—';
+      $('model-badge-text').textContent = (data.llm_provider || 'AI').toUpperCase();
+      const stats = data.chroma_stats || {};
+      const count = stats.document_count ?? stats.total_documents ?? '—';
+      $('doc-count-text').textContent = count;
+      updateStats(stats);
+    } catch {
+      $('status-dot').className = 'dot dot-red';
+      $('api-status-text').textContent = 'offline';
+    }
+  }
+
+  function updateStats(stats) {
+    if (!stats || typeof stats !== 'object') return;
+    const chunks = stats.document_count ?? stats.total_chunks ?? stats.count;
+    const files = stats.unique_sources ?? stats.unique_files ?? stats.files;
+    if (chunks !== undefined) {
+      $('stat-chunks').textContent = chunks;
+      $('stat-docs').textContent = files ?? '—';
+      $('stats-card').style.display = 'block';
+    }
+  }
+
+  function hideWelcome() {
+    const ws = $('welcome-screen');
+    if (ws) ws.remove();
+  }
+
+  function formatContent(text) {
+    return text
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/`([^`]+)`/g,'<code style="background:var(--bg-600);padding:1px 5px;border-radius:4px;font-family:\'JetBrains Mono\',monospace;font-size:12px">$1</code>')
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br/>');
+  }
+
+  function renderSources(sources) {
+    if (!sources || !sources.length) return '';
+    const items = sources.map((src, i) => {
+      const file = src.metadata?.source || src.source || 'Document';
+      const excerpt = src.page_content || src.content || '';
+      const fname = file.split('/').pop().split('\\').pop();
+      return '<div class="source-chip"><div class="source-index">' + (i+1) + '</div><div class="source-meta"><div class="source-file" title="' + file + '">📄 ' + fname + '</div>' + (excerpt ? '<div class="source-excerpt">' + excerpt.slice(0,180) + '…</div>' : '') + '</div></div>';
+    }).join('');
+    return '<div class="sources-panel"><div class="sources-label">🔗 Sources (' + sources.length + ')</div>' + items + '</div>';
+  }
+
+  function appendMessage(role, content, sources = [], isError = false) {
+    hideWelcome();
+    const isUser = role === 'user';
+    const wrap = document.createElement('div');
+    wrap.className = 'message ' + (isUser ? 'user-msg' : 'ai-msg');
+    wrap.innerHTML = '<div class="msg-avatar ' + (isUser ? 'user-av' : 'ai-av') + '">' + (isUser ? '🧑' : '🤖') + '</div><div class="msg-body"><div class="msg-name">' + (isUser ? 'You' : 'AI Assistant') + '</div><div class="msg-bubble' + (isError ? ' error-bubble' : '') + '">' + formatContent(content) + '</div>' + (!isUser && sources.length ? renderSources(sources) : '') + '</div>';
+    messagesArea.appendChild(wrap);
+    messagesArea.scrollTo({top: messagesArea.scrollHeight, behavior: 'smooth'});
+    return wrap;
+  }
+
+  function appendThinking() {
+    hideWelcome();
+    const wrap = document.createElement('div');
+    wrap.className = 'message ai-msg';
+    wrap.id = 'thinking-msg';
+    wrap.innerHTML = '<div class="msg-avatar ai-av">🤖</div><div class="msg-body"><div class="msg-name">AI Assistant</div><div class="msg-bubble"><div class="thinking-dots"><span></span><span></span><span></span></div></div></div>';
+    messagesArea.appendChild(wrap);
+    messagesArea.scrollTo({top: messagesArea.scrollHeight, behavior: 'smooth'});
+    return wrap;
+  }
+
+  async function sendMessage() {
+    const question = chatInput.value.trim();
+    if (!question || isLoading) return;
+    isLoading = true;
+    sendBtn.disabled = true;
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    appendMessage('user', question);
+    const thinkEl = appendThinking();
+    try {
+      const res = await fetch(API_BASE + '/api/v1/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question})
+      });
+      const data = await res.json();
+      thinkEl.remove();
+      if (!res.ok) {
+        appendMessage('ai', 'Error ' + res.status + ': ' + (data.detail || 'Something went wrong.'), [], true);
+      } else {
+        appendMessage('ai', data.answer || '(No response)', data.sources || []);
+      }
+    } catch (err) {
+      thinkEl.remove();
+      appendMessage('ai', 'Connection error: ' + err.message + '. Make sure the API server is running.', [], true);
+    } finally {
+      isLoading = false;
+      sendBtn.disabled = false;
+      chatInput.focus();
+    }
+  }
+
+  chatInput.addEventListener('input', () => {
+    chatInput.style.height = 'auto';
+    chatInput.style.height = Math.min(chatInput.scrollHeight, 160) + 'px';
+    const len = chatInput.value.length;
+    $('char-count').textContent = len > 50 ? len + ' chars' : '';
+  });
+
+  chatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  sendBtn.addEventListener('click', sendMessage);
+
+  function useSuggestion(el) {
+    chatInput.value = el.textContent;
+    chatInput.dispatchEvent(new Event('input'));
+    chatInput.focus();
+  }
+
+  uploadArea.addEventListener('click', () => fileInput.click());
+  uploadArea.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault(); uploadArea.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFileSelect(fileInput.files[0]); });
+
+  function handleFileSelect(file) {
+    const allowed = ['.pdf','.txt','.md','.csv','.docx','.doc'];
+    const ext = '.' + file.name.split('.').pop().toLowerCase();
+    if (!allowed.includes(ext)) { showToast('Unsupported file type: ' + ext, 'error'); return; }
+    $('selected-file-name').textContent = '📎 ' + file.name;
+    $('selected-file-name').style.display = 'block';
+    ingestBtn.style.display = 'flex';
+  }
+
+  ingestBtn.addEventListener('click', async () => {
+    if (!fileInput.files.length) return;
+    const file = fileInput.files[0];
+    ingestBtn.disabled = true;
+    ingestProgress.style.display = 'flex';
+    progressBar.classList.add('indeterminate');
+    progressText.textContent = 'Uploading ' + file.name + '…';
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploadRes = await fetch(API_BASE + '/api/v1/upload', {method: 'POST', body: formData});
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok) throw new Error(uploadData.detail || 'Upload failed');
+      showToast('Ingested: ' + (uploadData.stats?.total_chunks ?? '?') + ' chunks from ' + file.name, 'success', 5000);
+      await checkHealth();
+      fileInput.value = '';
+      $('selected-file-name').style.display = 'none';
+      ingestBtn.style.display = 'none';
+      appendMessage('ai', '📄 Document **' + file.name + '** has been ingested! You can now ask questions about it.');
+    } catch (err) {
+      showToast('Upload error: ' + err.message, 'error');
+    } finally {
+      ingestBtn.disabled = false;
+      ingestProgress.style.display = 'none';
+      progressBar.classList.remove('indeterminate');
+    }
+  });
+
+  $('new-chat-btn').addEventListener('click', () => {
+    messagesArea.innerHTML = '<div id="welcome-screen" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1;text-align:center;padding:40px;animation:fadeIn 0.6s ease"><div class="welcome-orb">🤖</div><h1>Ask Your Documents</h1><p>Upload PDFs, text files, or Markdown and ask any question.</p><div class="suggestion-chips"><div class="chip" onclick="useSuggestion(this)">What is this document about?</div><div class="chip" onclick="useSuggestion(this)">Summarize the key points</div><div class="chip" onclick="useSuggestion(this)">List all important topics</div><div class="chip" onclick="useSuggestion(this)">Explain the main concepts</div></div></div>';
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    chatInput.focus();
+  });
+
+  checkHealth();
+  setInterval(checkHealth, 30000);
+  chatInput.focus();
+</script>
+</body>
+</html>
